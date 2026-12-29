@@ -1,0 +1,1710 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Rebalanceamento · NIA</title>
+  <style>
+    :root{
+      --bg:#0b1220; --panel:#111a2e; --muted:#a9b3c9; --text:#eef2ff;
+      --accent:#4f8cff; --good:#2ecc71; --warn:#f39c12; --bad:#ff5a5f;
+      --border:#223055; --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text)}
+    header{padding:18px 20px;border-bottom:1px solid var(--border);background:linear-gradient(180deg,#0b1220 0%,#0b1220cc 100%);position:sticky;top:0;z-index:10}
+    h1{margin:0;font-size:18px;letter-spacing:.2px}
+    .wrap{max-width:1200px;margin:0 auto;padding:18px 20px 42px}
+    .grid{display:grid;grid-template-columns:1fr;gap:14px}
+    @media (min-width: 1000px){.grid{grid-template-columns:1.15fr .85fr}}
+    .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:14px}
+    .card h2{margin:0 0 10px;font-size:15px;color:#dbe6ff}
+    .hint{color:var(--muted);font-size:12px;line-height:1.35}
+    .row{display:flex;gap:10px;flex-wrap:wrap}
+    .field{flex:1;min-width:220px}
+    label{display:block;font-size:12px;color:var(--muted);margin:8px 0 6px}
+    input,select{width:100%;box-sizing:border-box;padding:10px 10px;border-radius:10px;border:1px solid var(--border);background:#0b1326;color:var(--text)}
+    input[type=number]{font-family:var(--mono)}
+    .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+    button{border:1px solid var(--border);background:#0b1326;color:var(--text);padding:9px 12px;border-radius:10px;cursor:pointer}
+    button.primary{background:var(--accent);border-color:transparent;color:#041023;font-weight:800}
+    button.danger{background:#ff5a5f;border-color:transparent;color:#2a0507;font-weight:800}
+    button:hover{filter:brightness(1.05)}
+
+    table{width:100%;border-collapse:separate;border-spacing:0;overflow:hidden;border-radius:12px;border:1px solid var(--border)}
+    th,td{padding:10px 10px;font-size:12.5px;border-bottom:1px solid var(--border)}
+    th{text-align:left;color:#cfe0ff;background:#0b1326;font-weight:800}
+    tr:last-child td{border-bottom:none}
+    td.num{text-align:right;font-family:var(--mono)}
+
+    .tag{padding:3px 8px;border-radius:999px;font-size:11px;display:inline-block;border:1px solid var(--border)}
+    .tag.good{color:var(--good)}
+    .tag.warn{color:var(--warn)}
+    .tag.bad{color:var(--bad)}
+
+    .footer{margin-top:10px;color:var(--muted);font-size:12px}
+    .pill{display:inline-block;padding:3px 8px;border-radius:999px;background:#0b1326;border:1px solid var(--border);color:#cfe0ff;font-size:11px}
+
+    .twoCol{display:grid;grid-template-columns:1fr;gap:14px}
+    @media (min-width:1000px){.twoCol{grid-template-columns:1fr 1fr}}
+    .kpi{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:10px;border:1px solid var(--border);border-radius:12px;background:#0b1326}
+    .kpi .v{font-family:var(--mono);font-size:14px}
+
+    .spark{width:100%;height:200px;background:#0b1326;border:1px solid var(--border);border-radius:12px;position:relative;overflow:hidden}
+    .spark canvas{width:100%;height:100%}
+
+    .small{font-size:11px;color:var(--muted)}
+    .toast{position:fixed;right:16px;bottom:16px;max-width:520px;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:#0b1326;color:var(--text);display:none}
+    .toast.show{display:block}
+    .mono{font-family:var(--mono)}
+    details{border:1px solid var(--border);border-radius:12px;background:#0b1326;padding:10px}
+    summary{cursor:pointer;font-weight:800;color:#cfe0ff}
+  
+.flagSelect{width:100%; padding:8px 10px; border-radius:10px; border:1px solid var(--border); background:#0b1326; color:var(--text); font-size:12px}
+.tag.neutral{color:#cfe0ff}
+tr.flag-compra{background:rgba(46,204,113,0.08)}
+tr.flag-venda{background:rgba(243,156,18,0.08)}
+tr.flag-atualizacao{background:rgba(79,140,255,0.06)}
+
+
+.reportWrap{background:#ffffff;color:#0b1220;padding:24px;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+.reportHeader{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;border-bottom:2px solid #e5e7eb;padding-bottom:12px;margin-bottom:14px}
+.reportTitle{font-size:18px;font-weight:900;letter-spacing:.2px}
+.reportMeta{font-size:12px;color:#334155;line-height:1.4;text-align:right}
+.reportSection{margin-top:18px}
+.reportSection h3{margin:0 0 8px;font-size:14px;color:#0f172a}
+.reportTable{width:100%;border-collapse:collapse;font-size:11.5px}
+.reportTable th,.reportTable td{border:1px solid #e5e7eb;padding:6px 8px;vertical-align:top}
+.reportTable th{background:#f1f5f9;color:#0f172a;text-align:left}
+
+.reportTable th.num { text-align: right; }
+
+.reportTable td.num{text-align:right;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace}
+.reportBadge{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid #cbd5e1;font-size:11px}
+.reportBadge.compra{background:#ecfdf5;color:#065f46;border-color:#a7f3d0}
+.reportBadge.venda{background:#fffbeb;color:#92400e;border-color:#fde68a}
+.reportBadge.atualizacao{background:#eff6ff;color:#1e40af;border-color:#bfdbfe}
+.reportCover{border:2px solid #e5e7eb;border-radius:14px;padding:16px;background:#f8fafc; margin-bottom: 20px;}
+.reportCover h2{margin:0 0 10px;font-size:16px;color:#0f172a}
+.reportFooter{position:fixed;bottom:10px;left:0;right:0;text-align:right;padding:0 24px;font-size:10.5px;color:#475569}
+.pageBreak{break-before:page; page-break-before:always;}
+.reportChartBox{margin:15px 0; border:1px solid #e5e7eb; border-radius:10px; background:#fafafa; text-align:center; padding:10px;}
+.reportChartBox img{max-width:100%; height:auto;}
+
+@media print{
+  body{background:#fff}
+  header,.wrap,#toast{display:none !important;}
+  .reportWrap{padding:0}
+  .pageBreak{break-before:page; page-break-before:always;}
+}
+
+/* Ajuste para telas pequenas (Celulares) */
+@media (max-width: 768px) {
+  #tabela, #tabela thead, #tabela tbody, #tabela th, #tabela td, #tabela tr {
+    display: block; /* Transforma a tabela em blocos verticais */
+  }
+
+  #tabela thead {
+    display: none; /* Esconde o cabeçalho original */
+  }
+
+  #tabela tr {
+    margin-bottom: 15px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px;
+    background: rgba(255,255,255,0.02);
+  }
+
+  #tabela td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 5px;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    text-align: right;
+  }
+
+  #tabela td:last-child {
+    border-bottom: none;
+  }
+
+  /* Adiciona o nome da coluna antes do valor usando pseudo-elementos */
+  #tabela td::before {
+    content: attr(data-label);
+    font-weight: bold;
+    color: var(--muted);
+    text-align: left;
+    font-size: 11px;
+    text-transform: uppercase;
+    flex: 1;
+  }
+
+  /* Faz os inputs ocuparem um espaço melhor no celular */
+  #tabela input, #tabela select {
+    width: 140px !important;
+    text-align: right;
+  }
+
+  /* O nome do Ativo ganha destaque */
+  #tabela td:first-child {
+    background: var(--border);
+    margin: -10px -10px 10px -10px;
+    border-radius: 10px 10px 0 0;
+    justify-content: center;
+    color: var(--accent);
+    font-weight: 800;
+  }
+  #tabela td:first-child::before { display: none; }
+}
+
+</style>
+<style>
+    /* ===================================================================
+       UI v2 — somente para a TELA.
+       O relatório em PDF usa o 1º <style> do documento (inalterado).
+       =================================================================== */
+    :root{
+      --bg:#0a1020; --panel:#111a2e; --panel2:#0d1628; --field:#0a1124;
+      --muted:#9aa7c2; --accent-soft:rgba(79,140,255,.16); --r:14px;
+    }
+    html{scroll-behavior:smooth}
+    body{
+      background:radial-gradient(1100px 480px at 8% -8%, #16264a 0%, transparent 60%), var(--bg);
+      min-height:100vh; line-height:1.4;
+    }
+    a{color:inherit}
+    section[id]{scroll-margin-top:84px}
+
+    /* Cabeçalho */
+    header.app{padding:0;position:sticky;top:0;z-index:20;background:rgba(10,16,32,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+    .app-in{max-width:1200px;margin:0 auto;padding:12px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+    header.app h1{font-size:18px;font-weight:800;letter-spacing:.2px}
+    header.app .sub{font-size:12px;color:var(--muted);margin-top:2px}
+    .nav{display:flex;gap:6px;flex-wrap:wrap}
+    .nav a{text-decoration:none;font-size:12.5px;color:#cfe0ff;padding:6px 12px;border-radius:999px;border:1px solid transparent}
+    .nav a:hover{background:var(--accent-soft);border-color:var(--border)}
+
+    /* Cards */
+    .card{background:var(--panel);border-radius:var(--r);box-shadow:0 1px 0 rgba(255,255,255,.03) inset, 0 8px 24px rgba(0,0,0,.18)}
+    .card .card{background:var(--panel2);box-shadow:none}
+    .card h2{font-size:15px;font-weight:700;letter-spacing:.2px;margin:0}
+    .card-h{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+    .stack{display:grid;gap:14px}
+
+    /* KPIs */
+    .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
+    .kpi2{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px}
+    .kpi2 .k{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+    .kpi2 .v{font-family:var(--mono);font-size:19px;font-weight:700;margin-top:4px;white-space:nowrap}
+    .kpi2 .s{font-size:11px;color:var(--muted);margin-top:2px}
+    .kpi2.main{border-color:#2c4a8f;background:linear-gradient(180deg,#14234a,#111a2e)}
+    .v.pos{color:var(--good)} .v.neg{color:var(--warn)}
+
+    /* Layout principal (tela) */
+    .top{display:grid;grid-template-columns:1fr;gap:14px;grid-template-areas:"params" "carteira" "dados"}
+    @media (min-width:1000px){
+      .top{grid-template-columns:1.15fr .85fr;grid-template-areas:"carteira params" "carteira dados";align-items:start}
+    }
+    .a-params{grid-area:params}.a-carteira{grid-area:carteira}.a-dados{grid-area:dados}
+
+    /* Campos */
+    .fld{display:block;min-width:0;margin:0}
+    .fld .lbl{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);margin:0 0 6px}
+    .fld .lbl em{font-style:normal;font-size:11px;opacity:.85}
+    .fgrid{display:grid;grid-template-columns:1fr;gap:12px}
+    @media (min-width:520px){.fgrid.two{grid-template-columns:1fr 1fr}}
+    input,select{font:inherit;font-size:14px;background:var(--field);border-radius:10px}
+    input:focus,select:focus,button:focus-visible{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+    .affix{display:flex;align-items:center;background:var(--field);border:1px solid var(--border);border-radius:10px;transition:border-color .15s, box-shadow .15s;min-width:0}
+    .affix:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+    .affix input{border:0;background:transparent;box-shadow:none!important;flex:1;min-width:0;width:100%;font-family:var(--mono);font-size:15px;text-align:right;padding:10px 6px}
+    .affix i{font-style:normal;color:var(--muted);font-size:12.5px;font-family:var(--mono);padding:0 10px;white-space:nowrap}
+    .affix button{border:0;background:transparent;width:38px;align-self:stretch;border-radius:0;font-size:18px;line-height:1;padding:0;color:#cfe0ff}
+    .affix button:first-child{border-radius:9px 0 0 9px}
+    .affix button:last-child{border-radius:0 9px 9px 0}
+    .affix button:hover{background:var(--accent-soft)}
+    .affix input[type=number]{-moz-appearance:textfield;appearance:textfield;text-align:center}
+    .affix input[type=number]::-webkit-outer-spin-button,.affix input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+    .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+    .chip{padding:4px 10px;font-size:12px;border-radius:999px;background:transparent;color:var(--muted)}
+    .chip.on{background:var(--accent-soft);color:#fff;border-color:var(--accent)}
+    .inline{display:flex;gap:8px;align-items:stretch}
+    .inline .affix{flex:1}
+
+    /* Botões */
+    button{font:inherit;font-size:13px;transition:filter .15s, background .15s, border-color .15s}
+    button.primary{background:var(--accent);color:#04132b}
+    button.ghost{background:transparent}
+    button.ghost:hover{background:var(--accent-soft)}
+    button.sm{padding:5px 10px;font-size:12px;border-radius:8px}
+    button.danger.ghost{background:transparent;color:var(--bad);border:1px solid #5a2a35}
+    button:disabled{opacity:.45;cursor:not-allowed}
+    .btns{margin-top:12px}
+
+    /* Segmented */
+    .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;background:var(--field);border:1px solid var(--border);border-radius:10px;padding:3px}
+    .seg button{border:0;background:transparent;color:var(--muted);padding:7px 4px;border-radius:7px;font-size:12px}
+    .seg button:hover{color:#fff}
+    .seg button[aria-checked="true"]{background:var(--accent-soft);color:#fff;box-shadow:inset 0 0 0 1px var(--accent)}
+    .seg button[data-flag="compra"][aria-checked="true"]{background:rgba(46,204,113,.16);box-shadow:inset 0 0 0 1px var(--good)}
+    .seg button[data-flag="venda"][aria-checked="true"]{background:rgba(243,156,18,.16);box-shadow:inset 0 0 0 1px var(--warn)}
+
+    /* Cartões de ativo (entradas) */
+    .assets{display:grid;gap:12px}
+    .asset{background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:14px}
+    .asset-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+    .asset-name{font-weight:800;color:#dbe6ff}
+    .asset-tags{display:flex;gap:6px;flex-wrap:wrap}
+    .asset .fgrid{margin-bottom:12px}
+    .band{position:relative;height:8px;border-radius:99px;background:var(--field);border:1px solid var(--border);margin:18px 2px 8px}
+    .band .zone{position:absolute;top:-1px;bottom:-1px;border-radius:99px;background:rgba(79,140,255,.28);border:1px solid rgba(79,140,255,.6)}
+    .band .tick{position:absolute;top:-5px;bottom:-5px;width:2px;margin-left:-1px;background:#cfe0ff;opacity:.8}
+    .band .dot{position:absolute;top:50%;width:14px;height:14px;border-radius:50%;transform:translate(-50%,-50%);background:var(--accent);border:2px solid var(--panel2);transition:left .25s}
+    .band.good .dot{background:var(--good)} .band.warn .dot{background:var(--warn)} .band.bad .dot{background:var(--bad)}
+    .band-lbl{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:11.5px;color:var(--muted);font-family:var(--mono)}
+    .sumbar{margin-top:12px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--panel2);font-size:12.5px}
+    .sumbar .trk{height:6px;border-radius:99px;background:var(--field);margin-top:8px;overflow:hidden}
+    .sumbar .trk i{display:block;height:100%;background:var(--good);transition:width .25s}
+    .sumbar.bad .trk i{background:var(--bad)} .sumbar.bad b{color:var(--bad)} .sumbar.good b{color:var(--good)}
+    .snapbar{display:grid;grid-template-columns:1fr;gap:10px;align-items:end;margin-top:14px;padding-top:14px;border-top:1px dashed var(--border)}
+    @media (min-width:520px){.snapbar{grid-template-columns:1fr auto}}
+    input[type=date]{width:100%;padding:10px;border:1px solid var(--border);color-scheme:dark}
+
+    /* Tags */
+    .tag{font-weight:600;padding:3px 9px}
+    .tag.good{background:rgba(46,204,113,.12);border-color:rgba(46,204,113,.35)}
+    .tag.warn{background:rgba(243,156,18,.12);border-color:rgba(243,156,18,.35)}
+    .tag.bad{background:rgba(255,90,95,.12);border-color:rgba(255,90,95,.35)}
+
+    /* Tabelas */
+    table{border-radius:12px}
+    th{position:sticky;top:0;font-size:11.5px;text-transform:uppercase;letter-spacing:.3px;color:var(--muted);background:var(--field)}
+    tbody tr:hover{background:rgba(79,140,255,.05)}
+    td.pos{color:var(--good)} td.neg{color:var(--warn)}
+    .tbl-scroll{overflow:auto;border-radius:12px}
+
+    /* Importar / exportar */
+    .drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:18px 12px;border:1.5px dashed #34508f;border-radius:12px;background:var(--field);cursor:pointer;color:#cfe0ff;font-size:13px;transition:background .15s,border-color .15s;margin:0}
+    .drop:hover,.drop.over{background:var(--accent-soft);border-color:var(--accent)}
+    .drop .small{color:var(--muted)}
+    .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+    /* Filtros do histórico */
+    .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;align-items:end;margin-top:12px}
+    .filters select,.filters input{width:100%;padding:10px;border:1px solid var(--border)}
+    .filters button{width:100%;padding:10px 12px}
+
+    .toast{box-shadow:0 8px 24px rgba(0,0,0,.4);z-index:50}
+
+    /* Tela pequena: tabela do plano vira cartões */
+    @media (max-width:768px){
+      .wrap{padding:14px 12px 40px}
+      #planoTable,#planoTable thead,#planoTable tbody,#planoTable th,#planoTable td,#planoTable tr{display:block}
+      #planoTable{border:0}
+      #planoTable thead{display:none}
+      #planoTable tr{margin-bottom:12px;border:1px solid var(--border);border-radius:12px;padding:6px 10px;background:var(--panel2)}
+      #planoTable td{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 2px;border-bottom:1px solid rgba(255,255,255,.05);text-align:right}
+      #planoTable td:last-child{border-bottom:0}
+      #planoTable td::before{content:attr(data-label);font-size:11px;font-weight:700;text-transform:uppercase;color:var(--muted);text-align:left}
+      #planoTable td:first-child{background:var(--border);margin:-6px -10px 6px;padding:9px 10px;border-radius:11px 11px 0 0;justify-content:center;color:var(--accent);font-weight:800}
+      #planoTable td:first-child::before{display:none}
+    }
+
+</style>
+</head>
+<body>
+<header class="app">
+  <div class="app-in">
+    <div>
+      <h1>Rebalanceamento · NIA</h1>
+      <div class="sub">Bandas, ordens sugeridas e histórico da carteira</div>
+    </div>
+    <nav class="nav" aria-label="Seções">
+      <a href="#sec-carteira">Carteira</a>
+      <a href="#sec-plano">Plano</a>
+      <a href="#sec-evolucao">Evolução</a>
+      <a href="#assetHistory">Histórico / PDF</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- Resumo -->
+  <div class="kpis" aria-live="polite">
+    <div class="kpi2 main"><div class="k">Patrimônio total</div><div class="v" id="kpiPatrimonio">R$ 0,00</div><div class="s">soma dos ativos</div></div>
+    <div class="kpi2"><div class="k">Caixa de vendas</div><div class="v" id="kpiVendas">R$ 0,00</div></div>
+    <div class="kpi2"><div class="k">Necessidade de compras</div><div class="v" id="kpiCompras">R$ 0,00</div></div>
+    <div class="kpi2"><div class="k">Saldo</div><div class="v" id="kpiSaldo">R$ 0,00</div></div>
+    <div class="kpi2"><div class="k">Fator (0–1)</div><div class="v" id="kpiFator">0,00</div><div class="s">&lt; 1 = faltou caixa</div></div>
+  </div>
+
+  <div class="top">
+
+    <!-- Parâmetros -->
+    <section class="card a-params" id="sec-params">
+      <div class="card-h"><h2>Parâmetros</h2></div>
+      <div class="fgrid">
+        <div class="fld">
+          <span class="lbl">Banda (±) <em>pontos percentuais</em></span>
+          <div class="affix">
+            <button type="button" data-stepper="-1" data-target="banda" aria-label="Diminuir banda">−</button>
+            <input id="banda" type="number" value="7" min="0" step="0.5" inputmode="decimal" aria-label="Banda em pontos percentuais" />
+            <i>p.p.</i>
+            <button type="button" data-stepper="1" data-target="banda" aria-label="Aumentar banda">+</button>
+          </div>
+          <div class="chips" aria-label="Atalhos de banda">
+            <button type="button" class="chip" data-preset="3" data-target="banda">±3</button>
+            <button type="button" class="chip" data-preset="5" data-target="banda">±5</button>
+            <button type="button" class="chip" data-preset="7" data-target="banda">±7</button>
+            <button type="button" class="chip" data-preset="10" data-target="banda">±10</button>
+          </div>
+        </div>
+
+        <div class="fld">
+          <span class="lbl">Mínimo por operação <em>ordens abaixo disso são ignoradas</em></span>
+          <div class="affix"><i>R$</i><input id="minOp" class="js-num" data-kind="money" data-step="500" data-mult="10" type="text" inputmode="decimal" autocomplete="off" value="5.000,00" aria-label="Mínimo por operação em reais" /></div>
+        </div>
+
+        <div class="fld">
+          <span class="lbl">Tx. administração (% a.m.) <em id="txAdminCents"></em></span>
+          <div class="inline">
+            <div class="affix">
+              <input id="txAdmin" type="number" value="0.070" placeholder="0.084" min="0" step="0.001" inputmode="decimal" style="text-align:right" aria-label="Taxa de administração ao mês" />
+              <i>% a.m.</i>
+            </div>
+            <button type="button" id="btnZerarTx" class="ghost" title="Zerar taxa">Zerar</button>
+            <button type="button" id="btnResetTx" class="ghost" title="Restaurar padrão">↺ Padrão</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="hint" style="margin-top:12px;">
+        Checagem recomendada: <span class="pill">semestral</span>. Rebalanceamento <span class="pill">mínimo</span>: voltar apenas para <b>dentro</b> da banda.
+      </div>
+      <div class="btns">
+        <button type="button" id="salvarConfig">Salvar parâmetros</button>
+        <button type="button" id="carregarConfig">Carregar parâmetros</button>
+      </div>
+    </section>
+
+    <!-- Carteira (entradas) -->
+    <section class="card a-carteira" id="sec-carteira">
+      <div class="card-h">
+        <h2>Carteira</h2>
+        <span class="hint">Digite <b>60</b> para 60 % · <b>300k</b> para R$ 300.000 · <b>Enter</b> avança · <b>↑/↓</b> ajusta</span>
+      </div>
+      <div class="assets" id="assetList"></div>
+      <div class="sumbar" id="targetSum"></div>
+
+      <div class="snapbar">
+        <label class="fld"><span class="lbl">Data do snapshot</span><input id="snapDate" type="date" /></label>
+        <button type="button" class="primary" id="saveSnapshot" style="padding:10px 18px;">Salvar snapshot</button>
+      </div>
+      <div class="hint" style="margin-top:8px;">O snapshot guarda os valores e parâmetros do momento.</div>
+    </section>
+
+    <!-- Importar / exportar -->
+    <section class="card a-dados" id="sec-dados">
+      <div class="card-h"><h2>Dados</h2><span class="pill">IndexedDB · offline</span></div>
+      <label class="drop" id="drop" for="jsonFile">
+        <b>Arraste um arquivo JSON aqui</b>
+        <span class="small">ou clique para escolher</span>
+        <span class="small mono" id="fileName"></span>
+      </label>
+      <input id="jsonFile" class="sr-only" type="file" accept="application/json,.json" />
+      <div class="fgrid two" style="margin-top:12px;align-items:end;">
+        <label class="fld">
+          <span class="lbl">Modo de importação</span>
+          <select id="importMode">
+            <option value="merge" selected>Mesclar (recomendado)</option>
+            <option value="replace">Substituir (apaga e importa)</option>
+          </select>
+        </label>
+        <button type="button" class="primary" id="importBtn" style="padding:10px 12px;" disabled>Importar JSON</button>
+      </div>
+      <div class="btns" style="margin-top:12px;">
+        <button type="button" id="exportAll">Exportar histórico (JSON)</button>
+        <button type="button" class="danger ghost" id="clearAll">Apagar tudo</button>
+      </div>
+      <div class="hint" style="margin-top:10px;">Compatível com JSON exportado por esta página e por versões anteriores. Tudo fica salvo só neste navegador.</div>
+    </section>
+  </div>
+
+  <!-- Plano -->
+  <section class="card" id="sec-plano" style="margin-top:14px;">
+    <div class="card-h">
+      <h2>Plano de rebalanceamento</h2>
+      <span class="hint">Se fator &lt; 1, faltou caixa para comprar tudo (compra proporcional ao déficit).</span>
+    </div>
+    <div class="tbl-scroll">
+      <table id="planoTable">
+        <thead>
+          <tr>
+            <th>Ativo</th>
+            <th class="num">Alvo</th>
+            <th class="num">Mín</th>
+            <th class="num">Máx</th>
+            <th class="num">% atual</th>
+            <th>Status</th>
+            <th>Operação</th>
+            <th class="num">Vender (p/ teto)</th>
+            <th class="num">Comprar (p/ piso)</th>
+            <th class="num">Ação sugerida</th>
+            <th class="num">Após ação</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- Evolução + Snapshots -->
+  <div class="grid" style="margin-top:14px;" id="sec-evolucao">
+    <div class="card" id="cardChart" style="padding:14px;">
+      <div class="card-h"><h2>Evolução patrimonial (R$)</h2></div>
+      <div class="spark"><canvas id="chart"></canvas></div>
+      <div class="footer"></div>
+    </div>
+    <div class="card" style="padding:14px;">
+      <div class="card-h"><h2>Snapshots</h2></div>
+      <div style="overflow:auto; max-height:360px;">
+        <table id="snapTable">
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th class="num">Total</th>
+              <th class="num">Índice</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="footer">Importe um JSON para preencher o banco e visualizar o gráfico.</div>
+    </div>
+  </div>
+
+  <!-- Histórico por ativo + PDF -->
+  <section class="card" style="margin-top:14px;" id="assetHistory">
+    <div class="card-h"><h2>Histórico por ativo</h2></div>
+    <div class="hint">Blocos por ativo em ordem cronológica. Exibe variação líquida e saldo acumulado.</div>
+    <div class="filters">
+      <label class="fld"><span class="lbl">Ativo</span><select id="histAsset"></select></label>
+      <label class="fld"><span class="lbl">Período — de</span><input id="histFrom" type="date" /></label>
+      <label class="fld"><span class="lbl">Período — até</span><input id="histTo" type="date" /></label>
+      <label class="fld"><span class="lbl">Quebra de página (PDF) por ativo</span>
+        <select id="pageBreakMode">
+          <option value="on" selected>Sim (recomendado)</option>
+          <option value="off">Não</option>
+        </select>
+      </label>
+      <button type="button" class="primary" id="exportPdf">Exportar relatório (PDF)</button>
+    </div>
+    <div id="histContent" style="margin-top:12px;"></div>
+    <div class="footer">Dica: clique em <span class="pill">Exportar relatório (PDF)</span> e, na janela de impressão, use <b>Salvar como PDF</b>.</div>
+  </section>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+  const fmtBRL = new Intl.NumberFormat('pt-BR', { style:'currency', currency:'BRL', minimumFractionDigits:2, maximumFractionDigits:2 });
+  const fmtPct = new Intl.NumberFormat('pt-BR', { style:'percent', minimumFractionDigits:2, maximumFractionDigits:2 });
+  const fmtNum = new Intl.NumberFormat('pt-BR', { minimumFractionDigits:2, maximumFractionDigits:2 });
+  const fmtTxPct = new Intl.NumberFormat('pt-BR', { minimumFractionDigits:3, maximumFractionDigits:3 });
+
+  // CONFIGURAÇÃO ATUALIZADA: Selic 60%, IPCA 30%, S&P500 10%
+  const defaultState = {
+    patrimonio: 500000.00,
+    bandaPP: 7,
+    minOperacao: 5000.00,
+    txAdminPP: 0.070,
+    assets: [
+      {"id": "selic", "name": "Tesouro Selic ou Renda Fixa", "target": 0.6, "value": 300000.00}, 
+      {"id": "ipca2040", "name": "IPCA+ 2040 (Principal)", "target": 0.3, "value": 150000.00},
+      {"id": "sp500", "name": "S&P 500", "target": 0.1, "value": 50000.00}
+    ]
+  };
+  let state = structuredClone(defaultState);
+
+  function toast(msg){
+    const el=document.getElementById('toast');
+    el.textContent=msg;
+    el.classList.add('show');
+    setTimeout(()=>el.classList.remove('show'), 3200);
+  }
+
+  function debounce(fn, ms){
+    let t;
+    return (...args)=>{ clearTimeout(t); t=setTimeout(()=>fn(...args), ms); };
+  }
+
+  const DB_NAME = 'rebalanceamentoTesouroDB_withImport_noBench';
+  const DB_VER = 1;
+  let db;
+
+  function openDB(){
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(DB_NAME, DB_VER);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains('snapshots')){
+          const st = db.createObjectStore('snapshots', { keyPath:'key' });
+          st.createIndex('byDate', 'date');
+        }
+        if (!db.objectStoreNames.contains('settings')){
+          db.createObjectStore('settings', { keyPath:'key' });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  function tx(store, mode='readonly'){
+    return db.transaction(store, mode).objectStore(store);
+  }
+
+  function idbPut(store, obj){
+    return new Promise((resolve,reject)=>{
+      const req = tx(store,'readwrite').put(obj);
+      req.onsuccess=()=>resolve(true);
+      req.onerror=()=>reject(req.error);
+    });
+  }
+  function idbGet(store, key){
+    return new Promise((resolve,reject)=>{
+      const req = tx(store,'readonly').get(key);
+      req.onsuccess=()=>resolve(req.result);
+      req.onerror=()=>reject(req.error);
+    });
+  }
+  function idbGetAll(store){
+    return new Promise((resolve,reject)=>{
+      const req = tx(store,'readonly').getAll();
+      req.onsuccess=()=>resolve(req.result||[]);
+      req.onerror=()=>reject(req.error);
+    });
+  }
+  function idbDelete(store, key){
+    return new Promise((resolve,reject)=>{
+      const req = tx(store,'readwrite').delete(key);
+      req.onsuccess=()=>resolve(true);
+      req.onerror=()=>reject(req.error);
+    });
+  }
+  function idbClear(store){
+    return new Promise((resolve,reject)=>{
+      const req = tx(store,'readwrite').clear();
+      req.onsuccess=()=>resolve(true);
+      req.onerror=()=>reject(req.error);
+    });
+  }
+
+  function clamp(x, lo, hi){ return Math.max(lo, Math.min(hi, x)); }
+
+  function statusTag(pct, minPct, maxPct){
+    if (pct < minPct) return { txt:'Abaixo da banda', cls:'bad' };
+    if (pct > maxPct) return { txt:'Acima da banda', cls:'warn' };
+    return { txt:'Dentro da banda', cls:'good' };
+  }
+
+  function todayISO(){
+    const d = new Date();
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth()+1).padStart(2,'0');
+    const dd = String(d.getDate()).padStart(2,'0');
+    return `${yyyy}-${mm}-${dd}`;
+  }
+
+    /* ================= Entradas (máscara pt-BR) ================= */
+  const $ = (id)=>document.getElementById(id);
+  const fmtInMoney = new Intl.NumberFormat('pt-BR', { minimumFractionDigits:2, maximumFractionDigits:2 });
+  const fmtInPct   = new Intl.NumberFormat('pt-BR', { minimumFractionDigits:0, maximumFractionDigits:2 });
+  const FLAGS = [['auto','Auto'],['compra','Compra'],['venda','Venda'],['atualizacao','Atualização']];
+
+  // Aceita "300.000,50", "300000.5", "300k", "1,5m", "60"
+  function parseBR(v){
+    let s = String(v ?? '').trim().toLowerCase();
+    if (!s) return 0;
+    let mult = 1;
+    if (/(k|mil)$/.test(s)){ mult = 1e3; s = s.replace(/(k|mil)$/,''); }
+    else if (/m$/.test(s)){ mult = 1e6; s = s.replace(/m$/,''); }
+    s = s.replace(/[^\d.,]/g,'');
+    if (!s) return 0;
+    if (s.includes(',')) s = s.replace(/\./g,'').replace(',','.');
+    else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g,'');
+    const n = parseFloat(s);
+    return isFinite(n) ? n*mult : 0;
+  }
+  function formatInput(el, n){
+    el.value = (el.dataset.kind==='pct') ? fmtInPct.format(clamp(n,0,100)) : fmtInMoney.format(Math.max(0,n));
+  }
+
+  function buildAssets(){
+    const list = $('assetList');
+    const tbody = document.querySelector('#planoTable tbody');
+    list.innerHTML = '';
+    tbody.innerHTML = '';
+
+    state.assets.forEach((a, i)=>{
+      if (!a.flag) a.flag = 'auto';
+
+      const card = document.createElement('div');
+      card.className = 'asset';
+      card.dataset.idx = String(i);
+      card.innerHTML = `
+        <div class="asset-head">
+          <div class="asset-name">${a.name}</div>
+          <div class="asset-tags">
+            <span class="tag" data-out="status">—</span>
+            <span class="tag neutral" data-out="flagTag">—</span>
+          </div>
+        </div>
+        <div class="fgrid two">
+          <label class="fld">
+            <span class="lbl">Alvo</span>
+            <div class="affix"><input class="js-num" data-field="target" data-kind="pct" data-step="1" data-mult="5" type="text" inputmode="decimal" autocomplete="off" aria-label="Alvo de ${a.name} em porcentagem" /><i>%</i></div>
+          </label>
+          <label class="fld">
+            <span class="lbl">Valor atual</span>
+            <div class="affix"><i>R$</i><input class="js-num" data-field="value" data-kind="money" data-step="1000" data-mult="10" type="text" inputmode="decimal" autocomplete="off" aria-label="Valor atual de ${a.name} em reais" /></div>
+          </label>
+        </div>
+        <div class="fld">
+          <span class="lbl">Operação</span>
+          <div class="seg" role="radiogroup" aria-label="Operação de ${a.name}">
+            ${FLAGS.map(([v,l])=>`<button type="button" role="radio" aria-checked="false" data-flag="${v}">${l}</button>`).join('')}
+          </div>
+        </div>
+        <div class="band" data-out="band" title="Faixa azul = banda; traço = alvo; ponto = posição atual">
+          <div class="zone" data-out="zone"></div>
+          <div class="tick" data-out="tick"></div>
+          <div class="dot" data-out="dot"></div>
+        </div>
+        <div class="band-lbl"><span data-out="curTxt">—</span><span data-out="rangeTxt">—</span></div>
+      `;
+      list.appendChild(card);
+
+      const tr = document.createElement('tr');
+      tr.setAttribute('data-idx', String(i));
+      tr.innerHTML = `
+        <td data-label="Ativo">${a.name}</td>
+        <td data-label="Alvo" class="num"><span data-out="targetPct">—</span></td>
+        <td data-label="Mín" class="num"><span data-out="minPct">—</span></td>
+        <td data-label="Máx" class="num"><span data-out="maxPct">—</span></td>
+        <td data-label="% atual" class="num"><span data-out="pctAtual">—</span></td>
+        <td data-label="Status"><span class="tag" data-out="status">—</span></td>
+        <td data-label="Operação"><span class="tag neutral" data-out="flagTag">—</span></td>
+        <td data-label="Vender" class="num"><span data-out="sell">—</span></td>
+        <td data-label="Comprar" class="num"><span data-out="buy">—</span></td>
+        <td data-label="Ação sugerida" class="num" data-cell="action"><span data-out="action">—</span></td>
+        <td data-label="Após ação" class="num"><span data-out="after">—</span></td>
+      `;
+      tbody.appendChild(tr);
+    });
+    applyInputsFromState();
+  }
+
+  function applyInputsFromState(){
+    $('banda').value = state.bandaPP ?? 0;
+    $('minOp').value = fmtInMoney.format(state.minOperacao || 0);
+    $('txAdmin').value = (state.txAdminPP !== undefined && state.txAdminPP !== null && state.txAdminPP !== '')
+      ? Number(state.txAdminPP).toFixed(3) : '';
+    document.querySelectorAll('#assetList .asset').forEach(card=>{
+      const a = state.assets[Number(card.dataset.idx)];
+      card.querySelector('[data-field="target"]').value = fmtInPct.format(+((a.target||0)*100).toFixed(4));
+      card.querySelector('[data-field="value"]').value  = fmtInMoney.format(a.value || 0);
+    });
+  }
+
+  function readStateFromUI(){
+    let somaAtivos = 0;
+    document.querySelectorAll('#assetList .asset').forEach(card=>{
+      const i = Number(card.dataset.idx);
+      const t = clamp(parseBR(card.querySelector('[data-field="target"]').value), 0, 100) / 100;
+      const v = Math.max(0, parseBR(card.querySelector('[data-field="value"]').value));
+      state.assets[i].target = t;
+      state.assets[i].value = v;
+      somaAtivos += v;
+    });
+    state.patrimonio = somaAtivos;
+    state.bandaPP = Math.max(0, parseFloat($('banda').value || 0) || 0);
+    state.minOperacao = Math.max(0, parseBR($('minOp').value));
+    state.txAdminPP = parseFloat($('txAdmin').value || 0) || 0;
+    // flags ficam em state.assets[i].flag (atualizadas pelo seletor de operação)
+  }
+
+  function computeCore(){
+    readStateFromUI();
+    const patrimonio = state.patrimonio;
+    const band = state.bandaPP/100;
+    const minOp = state.minOperacao;
+
+    const totalAtual = state.assets.reduce((s,a)=>s+a.value,0);
+
+    const computed = state.assets.map(a=>{
+      const minPct = clamp(a.target - band, 0, 1);
+      const maxPct = clamp(a.target + band, 0, 1);
+      const pctAtual = totalAtual>0 ? a.value/totalAtual : 0;
+      const minVal = patrimonio * minPct;
+      const maxVal = patrimonio * maxPct;
+      const sell = Math.max(0, a.value - maxVal);
+      const buy = Math.max(0, minVal - a.value);
+      return { ...a, minPct, maxPct, pctAtual, minVal, maxVal, sell, buy };
+    });
+
+    const caixaVendas = computed.reduce((s,a)=>s+a.sell,0);
+    const necessidade = computed.reduce((s,a)=>s+a.buy,0);
+    const fator = necessidade===0 ? 0 : Math.min(1, caixaVendas/necessidade);
+
+    const withActions = computed.map(a=>{
+      const autoFlag = (a.sell >= minOp) ? 'venda' : (a.buy >= minOp) ? 'compra' : 'atualizacao';
+      const userFlag = a.flag || 'auto';
+      const flag = (userFlag === 'auto') ? autoFlag : userFlag;
+
+      const rawAction = (-a.sell) + (a.buy*fator);
+      const needsTrade = (a.sell >= minOp) || (a.buy >= minOp);
+      const action = needsTrade ? rawAction : 0;
+      const after = a.value + action;
+      const tag = statusTag(a.pctAtual, a.minPct, a.maxPct);
+      return { ...a, action, after, tag, flag, autoFlag, userFlag };
+    });
+
+    return { patrimonio, bandPP: state.bandaPP, minOp, totalAtual, caixaVendas, necessidade, fator, rows: withActions };
+  }
+
+    function computeAndUpdate(){
+    const calc = computeCore();
+
+    const vTx = state.txAdminPP || 0;
+    $('txAdminCents').textContent = `${(vTx * 100).toFixed(1).replace('.',',')} centavos a cada R$ 100`;
+
+    $('kpiPatrimonio').textContent = fmtBRL.format(calc.totalAtual);
+    $('kpiVendas').textContent  = fmtBRL.format(calc.caixaVendas);
+    $('kpiCompras').textContent = fmtBRL.format(calc.necessidade);
+    const saldo = calc.caixaVendas - calc.necessidade;
+    const kSaldo = $('kpiSaldo');
+    kSaldo.textContent = fmtBRL.format(saldo);
+    kSaldo.classList.toggle('pos', saldo > 0.005);
+    kSaldo.classList.toggle('neg', saldo < -0.005);
+    $('kpiFator').textContent = fmtNum.format(calc.fator);
+
+    // atalhos de banda
+    document.querySelectorAll('.chip[data-target="banda"]').forEach(c=>{
+      c.classList.toggle('on', Number(c.dataset.preset) === state.bandaPP);
+    });
+
+    // soma dos alvos
+    const somaAlvos = state.assets.reduce((s,a)=>s+(a.target||0),0);
+    const ok = Math.abs(somaAlvos - 1) < 0.00005;
+    const box = $('targetSum');
+    box.classList.toggle('good', ok);
+    box.classList.toggle('bad', !ok);
+    const diff = (1 - somaAlvos);
+    box.innerHTML = `Soma dos alvos: <b>${fmtPct.format(somaAlvos)}</b> ` +
+      (ok ? '— ok' : (diff > 0 ? `— faltam ${fmtPct.format(diff)} para 100%` : `— excede 100% em ${fmtPct.format(-diff)}`)) +
+      `<div class="trk"><i style="width:${Math.min(somaAlvos,1)*100}%"></i></div>`;
+
+    const flagMap = { compra:{txt:'Compra', cls:'good'}, venda:{txt:'Venda', cls:'warn'}, atualizacao:{txt:'Atualização', cls:'neutral'} };
+    const setTag = (el, info, suffix)=>{
+      el.textContent = info.txt + (suffix||'');
+      el.classList.remove('good','warn','bad','neutral');
+      el.classList.add(info.cls);
+    };
+
+    document.querySelectorAll('#assetList .asset').forEach(card=>{
+      const i = Number(card.dataset.idx);
+      const a = calc.rows[i];
+      const q = (s)=>card.querySelector(s);
+
+      setTag(q('[data-out="status"]'), { txt:a.tag.txt, cls:a.tag.cls });
+      const rowFlag = a.flag || 'atualizacao';
+      setTag(q('[data-out="flagTag"]'), flagMap[rowFlag] || flagMap.atualizacao, a.userFlag==='auto' ? ' (auto)' : '');
+
+      card.querySelectorAll('.seg button').forEach(b=>{
+        b.setAttribute('aria-checked', String(b.dataset.flag === (a.userFlag || 'auto')));
+      });
+
+      const band = q('[data-out="band"]');
+      band.classList.remove('good','warn','bad');
+      band.classList.add(a.tag.cls);
+      const zone = q('[data-out="zone"]');
+      zone.style.left = (a.minPct*100) + '%';
+      zone.style.width = ((a.maxPct-a.minPct)*100) + '%';
+      q('[data-out="tick"]').style.left = (clamp(a.target,0,1)*100) + '%';
+      q('[data-out="dot"]').style.left = (clamp(a.pctAtual,0,1)*100) + '%';
+      q('[data-out="curTxt"]').textContent = `Atual ${fmtPct.format(a.pctAtual)}`;
+      q('[data-out="rangeTxt"]').textContent = `Alvo ${fmtPct.format(a.target)} · banda ${fmtPct.format(a.minPct)} – ${fmtPct.format(a.maxPct)}`;
+    });
+
+    document.querySelectorAll('#planoTable tbody tr').forEach(tr=>{
+      const i = Number(tr.getAttribute('data-idx'));
+      const a = calc.rows[i];
+      const q = (s)=>tr.querySelector(s);
+
+      q('[data-out="targetPct"]').textContent = fmtPct.format(a.target);
+      q('[data-out="minPct"]').textContent = fmtPct.format(a.minPct);
+      q('[data-out="maxPct"]').textContent = fmtPct.format(a.maxPct);
+      q('[data-out="pctAtual"]').textContent = fmtPct.format(a.pctAtual);
+      setTag(q('[data-out="status"]'), { txt:a.tag.txt, cls:a.tag.cls });
+
+      const rowFlag = a.flag || 'atualizacao';
+      tr.classList.remove('flag-compra','flag-venda','flag-atualizacao');
+      tr.classList.add(`flag-${rowFlag}`);
+      setTag(q('[data-out="flagTag"]'), flagMap[rowFlag] || flagMap.atualizacao, a.userFlag==='auto' ? ' (auto)' : '');
+
+      q('[data-out="sell"]').textContent = fmtBRL.format(a.sell);
+      q('[data-out="buy"]').textContent = fmtBRL.format(a.buy);
+      q('[data-out="action"]').textContent = fmtBRL.format(a.action);
+      q('[data-out="after"]').textContent = fmtBRL.format(a.after);
+      const cell = q('[data-cell="action"]');
+      cell.classList.toggle('pos', a.action > 0.005);
+      cell.classList.toggle('neg', a.action < -0.005);
+    });
+
+    return calc;
+  }
+
+  async function saveSnapshot(){
+    const calc = computeAndUpdate();
+    const date = document.getElementById('snapDate').value || todayISO();
+    const key = `${date}T${new Date().toISOString().slice(11,19)}Z`;
+
+    const snap = {
+      key,
+      date,
+      createdAt: new Date().toISOString(),
+      totalCarteira: calc.totalAtual,
+      parametros: { patrimonio: state.patrimonio, bandaPP: state.bandaPP, minOperacao: state.minOperacao, txAdminPP: state.txAdminPP },
+      assets: state.assets.map((a,i)=>({
+      id:a.id, name:a.name, target:a.target, value:a.value,
+      flagUser:(a.flag || 'auto'),
+      statusOperacao: ((a.flag && a.flag !== 'auto') ? a.flag : (calc.rows[i]?.flag || 'atualizacao'))
+    }))
+    };
+
+    await idbPut('snapshots', snap);
+    await refreshSnapshots();
+    toast('Snapshot salvo.');
+  }
+
+  function normalizeSeries(snaps){
+    if (!snaps.length) return [];
+    const sorted = [...snaps].sort((a,b)=> a.createdAt.localeCompare(b.createdAt));
+    const base = sorted[0].totalCarteira || 1;
+    return sorted.map(s=>({ ...s, idx: (s.totalCarteira/base)*100, baseTotal: base }));
+  }
+
+  function drawChart(points){
+    const canvas = document.getElementById('chart');
+    const ctx = canvas.getContext('2d');
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = Math.floor(rect.width * devicePixelRatio);
+    canvas.height = Math.floor(rect.height * devicePixelRatio);
+    ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);
+
+    const w = rect.width, h = rect.height;
+    ctx.clearRect(0,0,w,h);
+
+    if (!points.length){
+      ctx.fillStyle = '#a9b3c9';
+      ctx.font = '12px system-ui';
+      ctx.fillText('Sem snapshots ainda. Salve o 1º snapshot para começar.', 12, 28);
+      return;
+    }
+
+    const ys = points.map(p=>p.totalCarteira);
+    const minY = Math.min(...ys), maxY = Math.max(...ys);
+    const range = (maxY - minY) || 1;
+    const pad = 0.15;
+    const y0 = minY - range * pad;
+    const y1 = maxY + range * pad;
+
+    const left=60, right=45, top=12, bottom=65;
+    const plotW=w-left-right, plotH=h-top-bottom;
+
+    const X = (i)=> left + (points.length===1 ? plotW/2 : (i/(points.length-1))*plotW);
+    const Y = (v)=> top + (1-((v-y0)/(y1-y0)))*plotH;
+
+    ctx.strokeStyle = '#223055';
+    ctx.lineWidth = 1;
+    for (let g=0; g<=4; g++){
+      const yy = top + (g/4)*plotH;
+      ctx.beginPath(); ctx.moveTo(left,yy); ctx.lineTo(left+plotW,yy); ctx.stroke();
+    }
+
+    ctx.fillStyle='#a9b3c9'; ctx.font='11px mono';
+    for (let g=0; g<=4; g++){
+      const v = y1 - (g/4)*(y1-y0);
+      const label = v >= 1000 ? (v/1000).toFixed(0) + 'k' : v.toFixed(0);
+      ctx.fillText(label, 8, top + (g/4)*plotH + 4);
+    }
+
+    ctx.strokeStyle = '#4f8cff';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    points.forEach((p,i)=>{
+      const x=X(i), y=Y(p.totalCarteira);
+      if (i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+
+    ctx.fillStyle = '#4f8cff';
+    ctx.textAlign = 'left'; 
+    points.forEach((p,i)=>{
+      const x=X(i), y=Y(p.totalCarteira);
+      ctx.beginPath(); ctx.arc(x,y,3,0,Math.PI*2); ctx.fill();
+
+      if(points.length < 12 || i % Math.ceil(points.length/10) === 0 || i === points.length-1){
+        ctx.save();
+        ctx.translate(x, h - bottom + 15);
+        ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = '#a9b3c9';
+        ctx.font = '10px mono';
+        const d = (p.date || '').split('-').reverse().slice(0,2).join('/');
+        ctx.fillText(d, 0, 0);
+        ctx.restore();
+      }
+    });
+
+    ctx.fillStyle='#cfe0ff'; ctx.font='12px system-ui';
+    ctx.textAlign = 'left';
+    ctx.fillText('Patrimônio (R$)', left, h-8);
+  }
+
+    function renderSnapshotTable(points){
+    const tbody = document.querySelector('#snapTable tbody');
+    tbody.innerHTML='';
+
+    points.forEach(p=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${p.date}</td>
+        <td class="num">${fmtBRL.format(p.totalCarteira)}</td>
+        <td class="num">${fmtNum.format(p.idx)}</td>
+        <td style="white-space:nowrap;">
+          <button type="button" class="sm" data-act="load" data-key="${p.key}">Carregar</button>
+          <button type="button" class="sm danger ghost" data-act="del" data-key="${p.key}">Excluir</button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    tbody.querySelectorAll('button').forEach(btn=>{
+      btn.addEventListener('click', async (e)=>{
+        const key = e.currentTarget.getAttribute('data-key');
+        const act = e.currentTarget.getAttribute('data-act');
+
+        if (act==='del'){
+          await idbDelete('snapshots', key);
+          await refreshSnapshots();
+          toast('Snapshot removido.');
+        }
+
+        if (act==='load'){
+          const snap = await idbGet('snapshots', key);
+          if (!snap) return;
+
+          state.bandaPP = snap.parametros?.bandaPP ?? state.bandaPP;
+          state.minOperacao = snap.parametros?.minOperacao ?? state.minOperacao;
+          state.txAdminPP = snap.parametros?.txAdminPP ?? state.txAdminPP ?? '';
+          $('snapDate').value = snap.date;
+
+          state.assets = state.assets.map(a=>{
+            const found = snap.assets.find(x=>x.id===a.id) || snap.assets.find(x=>x.name===a.name);
+            return found ? { ...a, target: found.target, value: found.value, flag: (found.flagUser || found.flag || 'auto') } : a;
+          });
+
+          applyInputsFromState();
+          computeAndUpdate();
+          toast('Snapshot carregado.');
+        }
+      });
+    });
+  }
+
+  function fmtISOToBR(iso){
+    try{
+      if(!iso) return '';
+      const s = String(iso);
+      if(/^\d{4}-\d{2}-\d{2}$/.test(s)){
+        const [yyyy, mm, dd] = s.split('-');
+        return `${dd}/${mm}/${yyyy}`;
+      }
+      const d = new Date(s);
+      const dd = String(d.getDate()).padStart(2,'0');
+      const mm = String(d.getMonth()+1).padStart(2,'0');
+      const yyyy = d.getFullYear();
+      const hh = String(d.getHours()).padStart(2,'0');
+      const mi = String(d.getMinutes()).padStart(2,'0');
+      return `${dd}/${mm}/${yyyy} ${hh}:${mi}`;
+    }catch(e){
+      return iso || '';
+    }
+  }
+  
+  function normalizeStatus(s){
+    if (!s) return 'atualizacao';
+    const v = String(s).toLowerCase();
+    if (v.startsWith('com')) return 'compra';
+    if (v.startsWith('ven')) return 'venda';
+    return 'atualizacao';
+  }
+  function statusFromAsset(asset){
+    return normalizeStatus((asset && (asset.statusOperacao || asset.status || asset.flagUser || asset.flag)) || 'atualizacao');
+  }
+
+function parseDateRange(fromISO, toISO){
+    const from = fromISO ? new Date(fromISO + 'T00:00:00') : null;
+    const to = toISO ? new Date(toISO + 'T23:59:59') : null;
+    return {from, to};
+  }
+
+  function inRange(ts, range){
+    const d = ts ? (/^\d{4}-\d{2}-\d{2}$/.test(String(ts)) ? new Date(String(ts)+'T12:00:00') : new Date(ts)) : null;
+    if (!d || isNaN(d)) return true;
+    if (range.from && d < range.from) return false;
+    if (range.to && d > range.to) return false;
+    return true;
+  }
+
+  function buildAssetHistory(snaps, range){
+    const byAsset = new Map();
+    const sortedSnaps = [...snaps].sort((a,b)=> 
+      String(a.date || '').localeCompare(String(b.date || '')) || 
+      String(a.createdAt || '').localeCompare(String(b.createdAt || ''))
+    );
+
+    const lastTotalValue = new Map();
+
+    for (const s of sortedSnaps){
+      const when = (s.date || (s.createdAt ? String(s.createdAt).slice(0,10) : ''));
+      const assets = Array.isArray(s.assets) ? s.assets : [];
+
+      for (const a of assets){
+        const id = a.id || a.name;
+        if (!id || id === 'ipca2029' || id === 'ipca2050') continue;
+        
+        const arr = byAsset.get(id) || [];
+        const valTotalAtual = Number(a.value || 0);
+        
+        const vAnterior = lastTotalValue.get(id) || 0;
+        const valorLiquido = valTotalAtual - vAnterior;
+        
+        lastTotalValue.set(id, valTotalAtual);
+
+        if (inRange(when, range)) {
+          const status = statusFromAsset(a);
+          arr.push({
+            assetId: id,
+            assetName: a.name || id,
+            ts: when,
+            createdAt: (s.createdAt || ''),
+            value: valorLiquido, 
+            totalAtMoment: valTotalAtual,
+            status,
+            statusOperacao: status,
+            flagUser: (a.flagUser || a.flag || 'auto')
+          });
+          byAsset.set(id, arr);
+        }
+      }
+    }
+    return byAsset;
+  }
+
+  function summarize(byAsset){
+    const summary = [];
+    let total = {compra:0,venda:0,atualizacao:0};
+
+    const entries = Array.from(byAsset.entries())
+      .sort((a,b)=> (a[1][0]?.assetName||a[0]).localeCompare(b[1][0]?.assetName||b[0]));
+
+    for (const [assetId, arr] of entries){
+      const counts = {compra:0,venda:0,atualizacao:0};
+      for (const r of arr){
+        counts[r.status] = (counts[r.status]||0)+1;
+      }
+      total.compra += counts.compra;
+      total.venda += counts.venda;
+      total.atualizacao += counts.atualizacao;
+
+      summary.push({
+        assetId,
+        assetName: arr[0]?.assetName || assetId,
+        counts,
+      });
+    }
+
+    return {summary, total};
+  }
+
+  function renderHistoryBlocks(byAsset, onlyAssetId){
+    const container = document.getElementById('histContent');
+    if (!container) return;
+
+    const entries = Array.from(byAsset.entries())
+      .sort((a,b)=> (a[1][0]?.assetName || a[0]).localeCompare(b[1][0]?.assetName || b[0]));
+
+    const blocks = [];
+    for (const [assetId, arr] of entries){
+      if (onlyAssetId && onlyAssetId !== 'all' && onlyAssetId !== assetId) continue;
+
+      const counts = {compra:0, venda:0, atualizacao:0};
+      for (const r of arr){
+        counts[r.status] = (counts[r.status]||0)+1;
+      }
+
+      const rowsHtml = arr.map(r=>{
+        const badge = `<span class="reportBadge ${r.status}">${r.status}</span>`;
+        return `
+          <tr>
+            <td>${fmtISOToBR(r.ts)}</td>
+            <td>${badge}</td>
+            <td class="num">${fmtBRL.format(r.value)}</td>
+            <td class="num" style="background: rgba(79,140,255,0.03)">${fmtBRL.format(r.totalAtMoment)}</td>
+          </tr>`;
+      }).join('');
+
+      blocks.push(`
+        <div class="card" style="margin-top:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;">
+            <div style="font-weight:900;color:#dbe6ff;">${arr[0]?.assetName || assetId}</div>
+            <div class="small">
+              <span class="pill">Compras: ${counts.compra}</span>
+              <span class="pill">Vendas: ${counts.venda}</span>
+              <span class="pill">Atualizações: ${counts.atualizacao}</span>
+            </div>
+          </div>
+          <div style="margin-top:10px; overflow:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  <th>Status</th>
+                  <th class="num">Variação Líquida</th>
+                  <th class="num">Saldo Acumulado</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+          </div>
+        </div>
+      `);
+    }
+
+    container.innerHTML = blocks.length ? blocks.join('') : '<div class="hint">Sem snapshots no período selecionado.</div>';
+  }
+
+  function buildReportHTML(byAsset, pageBreakMode, range, snaps, globalTxAdmin, chartImg){
+    const created = new Date().toISOString();
+    const sig = `Acompanhamento Relatório NIA — ${fmtISOToBR(created)}`;
+
+    const entries = Array.from(byAsset.entries())
+      .sort((a,b)=> (a[1][0]?.assetName || a[0]).localeCompare(b[1][0]?.assetName || b[0]));
+
+    let min=null, max=null;
+    for (const arr of byAsset.values()){
+      for (const r of arr){
+        const t = String(r.ts||'');
+        if (!t) continue;
+        min = (min===null || t<min) ? t : min;
+        max = (max===null || t>max) ? t : max;
+      }
+    }
+
+    const {summary, total} = summarize(byAsset);
+    const periodLabel = (range.from || range.to)
+      ? `${range.from ? range.from.toLocaleDateString('pt-BR') : '—'} até ${range.to ? range.to.toLocaleDateString('pt-BR') : '—'}`
+      : (min||max) ? `${min ? fmtISOToBR(min) : '—'} → ${max ? fmtISOToBR(max) : '—'}` : '—';
+
+
+    const snapsArr = Array.isArray(snaps) ? snaps : [];
+    const snapsSorted = [...snapsArr].sort((a,b)=> String(a.date||'').localeCompare(String(b.date||'')) || String(a.createdAt||'').localeCompare(String(b.createdAt||'')) );
+    
+    let allocationHTML = '';
+    const lastSnap = snapsSorted[snapsSorted.length - 1];
+    if(lastSnap && Array.isArray(lastSnap.assets)){
+        const totalVal = lastSnap.totalCarteira || lastSnap.assets.reduce((sum, a) => sum + (a.value||0), 0);
+        const allocRows = lastSnap.assets
+            .filter(a => (a.id||a.name) !== 'ipca2029' && (a.id||a.name) !== 'ipca2050')
+            .map(a => {
+                const pct = totalVal > 0 ? (a.value/totalVal) : 0;
+                return `<tr><td>${a.name}</td><td class="num">${fmtBRL.format(a.value)}</td><td class="num">${fmtPct.format(pct)}</td></tr>`;
+            }).join('');
+        
+        allocationHTML = `
+          <div style="margin-top:14px;">
+            <h2 style="margin:0 0 -8px;font-size:14px;color:#0f172a;">Composição da Carteira (Último Snapshot)</h2>
+            <table class="reportTable">
+              <thead><tr><th>Ativo</th><th class="num">Valor</th><th class="num">% Alocação</th></tr></thead>
+              <tbody>${allocRows}</tbody>
+              <tfoot><tr style="font-weight:bold; background:#f8fafc;"><td>Total</td><td class="num">${fmtBRL.format(totalVal)}</td><td class="num">100,00%</td></tr></tfoot>
+            </table>
+          </div>`;
+    }
+
+    const snapRows = snapsSorted.map(s=>{
+      const totalVal = Number(s.totalCarteira||0);
+      const baseTotalSnap = (snapsSorted[0] && Number(snapsSorted[0].totalCarteira||0)) ? Number(snapsSorted[0].totalCarteira||0) : 1;
+      const idx = baseTotalSnap ? (totalVal/baseTotalSnap)*100 : 0;
+      
+      const txLinha = Number(s.parametros?.txAdminPP ?? 0);
+      const valorTx = totalVal * (txLinha / 100);
+
+      return `
+        <tr>
+          <td>${s.date||''}</td>
+          <td class="num">${fmtBRL.format(totalVal)}</td>
+          <td class="num">${fmtNum.format(idx)}</td>
+          <td class="num">
+            ${fmtBRL.format(valorTx)}
+            <div style="font-size:10px;color:#475569;margin-top:2px;">${fmtTxPct.format(txLinha)}%</div>
+          </td>
+        </tr>`;
+    }).join('');
+    
+    const snapTableHTML = `
+      <div style="margin-top:14px;">
+        <h2 style="margin:0 0 8px;font-size:14px;color:#0f172a;">Histórico (índice da carteira)</h2>
+        <table class="reportTable">
+          <thead>
+            <tr>
+              <th>Data</th>
+              <th class="num">Total</th>
+              <th class="num">Índice</th>
+              <th class="num">Tx adm (R$)</th>
+            </tr>
+          </thead>
+          <tbody>${snapRows || '<tr><td colspan="4">Sem snapshots no período.</td></tr>'}</tbody>
+        </table>
+      </div>
+    `;
+
+    const coverRows = summary.map(s=>`
+      <tr>
+        <td>${s.assetName}</td>
+        <td class="num">${s.counts.compra}</td>
+        <td class="num">${s.counts.venda}</td>
+        <td class="num">${s.counts.atualizacao}</td>
+      </tr>`).join('');
+
+    const cover = `
+      <div class="reportCover">
+        <h2>Sumário e Performance</h2>
+        <div style="font-size:12px;color:#334155;line-height:1.5;">
+          <div><b>Gerado em:</b> ${fmtISOToBR(created)}</div>
+          <div><b>Período:</b> ${periodLabel}</div>
+         <div>
+  	<b>Tx. administração a.m.:</b> ${fmtTxPct.format(globalTxAdmin)}% 
+  	<span style="color:#475569; font-weight:normal;">
+    	(${(globalTxAdmin * 100).toFixed(0).replace('.', ',')} centavos a cada R$100 ou R$${(globalTxAdmin * 100).toFixed(0).replace('.', ',')} a cada R$10.000)
+  	</span>
+        </div>
+        
+        ${chartImg ? `<div class="reportChartBox"><div style="font-size:11px; color:#475569; margin-bottom:5px; font-weight:bold;">Progressão Patrimonial</div><img src="${chartImg}" /></div>` : ''}
+
+        ${allocationHTML}
+      </div>
+
+      <div class="pageBreak reportCover" style="margin-top:20px;">
+        <div>
+          <h2 style="margin:0 0 8px;font-size:14px;color:#0f172a;">Resumo de Operações</h2>
+          <table class="reportTable">
+            <thead>
+              <tr>
+                <th>Ativo</th>
+                <th class="num">Compras</th>
+                <th class="num">Vendas</th>
+                <th class="num">Atualizações</th>
+              </tr>
+            </thead>
+            <tbody>${coverRows || '<tr><td colspan="4">Sem dados no período.</td></tr>'}</tbody>
+          </table>
+        </div>
+        ${snapTableHTML}
+      </div>
+    `;
+
+    const header = `
+      <div class="reportHeader">
+        <div>
+          <div class="reportTitle">Relatório de operações</div>
+        </div>
+        <div class="reportMeta">
+          <div> ${sig}</div>
+        </div>
+      </div>
+    `;
+
+    const sections = entries.map(([assetId, arr], idx)=>{
+      const counts = {compra:0, venda:0, atualizacao:0};
+      for (const r of arr){
+        counts[r.status] = (counts[r.status]||0)+1;
+      }
+      const breakCls = (pageBreakMode==='on') ? 'pageBreak' : '';
+      const rows = arr.map(r=>{
+        const badge = `<span class="reportBadge ${r.status}">${r.status}</span>`;
+        return `
+          <tr>
+            <td>${fmtISOToBR(r.ts)}</td>
+            <td>${badge}</td>
+            <td class="num">${fmtBRL.format(r.value)}</td>
+            <td class="num">${fmtBRL.format(r.totalAtMoment)}</td>
+          </tr>`;
+      }).join('');
+
+      return `
+        <div class="reportSection ${breakCls}">
+          <h3>${arr[0]?.assetName || assetId}</h3>
+          <div style="font-size:12px;color:#334155;margin-bottom:8px;">
+            <span class="reportBadge compra">Compras: ${counts.compra}</span>
+            <span class="reportBadge venda" style="margin-left:6px;">Vendas: ${counts.venda}</span>
+            <span class="reportBadge atualizacao" style="margin-left:6px;">Atualizações: ${counts.atualizacao}</span>
+          </div>
+          <table class="reportTable">
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Status</th>
+                <th class="num">Variação Líquida</th>
+                <th class="num">Saldo Acumulado</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+    }).join('');
+
+    const REPORT_CSS = document.querySelector('style').innerHTML;
+
+    return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"/>
+      <meta name="viewport" content="width=device-width,initial-scale=1"/>
+      <title>Relatório (PDF)</title>
+      <style>${REPORT_CSS}</style>
+      </head><body>
+      <div class="reportWrap">${header}${cover}${sections}</div>
+      <div class="reportFooter">${sig}</div>
+      <script>window.onload=()=>{setTimeout(()=>window.print(),250);};<\/script>
+      </body></html>`;
+  }
+
+  async function refreshHistoryUI(){
+    const snaps = await idbGetAll('snapshots');
+    const sorted = [...snaps].sort((a,b)=> String(a.date||'').localeCompare(String(b.date||'')) || String(a.createdAt||'').localeCompare(String(b.createdAt||'')) );
+
+    const fromISO = document.getElementById('histFrom')?.value || '';
+    const toISO = document.getElementById('histTo')?.value || '';
+    const range = parseDateRange(fromISO, toISO);
+
+    const filteredSnaps = sorted.filter(s=> inRange((s.date || ''), range));
+    window.__snapsCache = filteredSnaps;
+
+    const byAsset = buildAssetHistory(sorted, range);
+    window.__byAssetCache = byAsset;
+    window.__rangeCache = range;
+
+    const sel = document.getElementById('histAsset');
+    if (sel){
+      const current = sel.value || 'all';
+      const opts = ['<option value="all">Todos</option>'];
+      const entries = Array.from(byAsset.entries())
+        .sort((a,b)=> (a[1][0]?.assetName||a[0]).localeCompare(b[1][0]?.assetName||b[0]));
+      for (const [id, arr] of entries){
+        opts.push(`<option value="${id}">${arr[0]?.assetName || id}</option>`);
+      }
+      sel.innerHTML = opts.join('');
+      if ([...byAsset.keys()].includes(current)) sel.value = current; else sel.value = 'all';
+      sel.onchange = ()=> renderHistoryBlocks(byAsset, sel.value);
+    }
+
+    renderHistoryBlocks(byAsset, sel ? sel.value : 'all');
+
+    const inpFrom = document.getElementById('histFrom');
+    const inpTo = document.getElementById('histTo');
+    if (inpFrom && !inpFrom.__bound){
+      inpFrom.__bound=true;
+      inpFrom.addEventListener('change', ()=>refreshHistoryUI());
+    }
+    if (inpTo && !inpTo.__bound){
+      inpTo.__bound=true;
+      inpTo.addEventListener('change', ()=>refreshHistoryUI());
+    }
+
+    const btn = document.getElementById('exportPdf');
+    if (btn && !btn.__bound){
+      btn.__bound = true;
+      btn.addEventListener('click', ()=>{
+        const mode = document.getElementById('pageBreakMode')?.value || 'on';
+        const txAdminPP = parseFloat(document.getElementById('txAdmin')?.value || 0);
+        const chartCanvas = document.getElementById('chart');
+        const chartImg = chartCanvas.toDataURL('image/png');
+
+        const report = buildReportHTML(
+            window.__byAssetCache || byAsset, 
+            mode, 
+            window.__rangeCache || range, 
+            window.__snapsCache || [], 
+            txAdminPP, 
+            chartImg
+        );
+        const w = window.open('', '_blank');
+        w.document.open();
+        w.document.write(report);
+        w.document.close();
+      });
+    }
+  }
+
+async function refreshSnapshots(){
+    const snaps = await idbGetAll('snapshots');
+    const points = normalizeSeries(snaps);
+    drawChart(points);
+    renderSnapshotTable(points);
+    await refreshHistoryUI();
+  }
+
+  async function saveSettings(){
+    computeAndUpdate();
+    const obj = { key:'current', savedAt:new Date().toISOString(), state };
+    await idbPut('settings', obj);
+    toast('Parâmetros salvos.');
+  }
+
+    async function loadSettings(){
+    const obj = await idbGet('settings', 'current');
+    if (!obj?.state){ toast('Nenhum parâmetro salvo ainda.'); return; }
+    state = obj.state;
+    buildAssets();
+    computeAndUpdate();
+    toast('Parâmetros carregados.');
+  }
+
+  async function exportAll(){
+    const snaps = await idbGetAll('snapshots');
+    const obj = { exportedAt:new Date().toISOString(), snapshots:snaps, settings: await idbGet('settings','current') };
+    const blob = new Blob([JSON.stringify(obj,null,2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href=url; a.download='historico_rebalanceamento_tesouro.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function clearAll(){
+    if (!confirm('Isso vai apagar TODOS os snapshots e parâmetros salvos neste navegador. Continuar?')) return;
+    await idbClear('snapshots');
+    await idbClear('settings');
+    await refreshSnapshots();
+    toast('Dados apagados.');
+  }
+
+  function readFileAsText(file){
+    return new Promise((resolve,reject)=>{
+      const r=new FileReader();
+      r.onload=()=>resolve(r.result);
+      r.onerror=()=>reject(r.error);
+      r.readAsText(file);
+    });
+  }
+
+  function normalizeImportedPayload(payload){
+    let snapshots=[];
+    let settings=null;
+
+    if (Array.isArray(payload)){
+      snapshots = payload;
+    } else if (payload && typeof payload==='object'){
+      if (Array.isArray(payload.snapshots)) snapshots = payload.snapshots;
+      if (payload.settings) settings = payload.settings;
+      if (!snapshots.length && Array.isArray(payload.history)) snapshots = payload.history;
+      if (!snapshots.length && payload.state){ settings = { key:'current', state: payload.state, savedAt: payload.exportedAt || new Date().toISOString() }; }
+    }
+
+    snapshots = (snapshots||[])
+      .filter(s=>s && (s.key || s.date))
+      .map(s=>{
+        const key = s.key || `${s.date||todayISO()}T${Math.random().toString(16).slice(2)}Z`;
+        return {
+          key,
+          date: s.date || todayISO(),
+          createdAt: s.createdAt || new Date().toISOString(),
+          totalCarteira: Number(s.totalCarteira ?? s.total ?? 0),
+          parametros: s.parametros || s.parameters || null,
+          assets: Array.isArray(s.assets) ? s.assets : (Array.isArray(s.positions) ? s.positions : [])
+        };
+      });
+
+    return { snapshots, settings };
+  }
+
+  async function importJSON(){
+    const fileInput = document.getElementById('jsonFile');
+    const mode = document.getElementById('importMode').value;
+    const file = fileInput.files && fileInput.files[0];
+    if (!file){ toast('Selecione um arquivo JSON primeiro.'); return; }
+
+    try{
+      const txt = await readFileAsText(file);
+      const payload = JSON.parse(txt);
+      const norm = normalizeImportedPayload(payload);
+
+      if (mode==='replace'){
+        await idbClear('snapshots');
+        await idbClear('settings');
+      }
+
+      let imported=0;
+      for (const s of norm.snapshots){
+        if ((!s.totalCarteira || s.totalCarteira<=0) && Array.isArray(s.assets) && s.assets.length){
+          s.totalCarteira = s.assets.reduce((acc,a)=> acc + Number(a.value||0), 0);
+        }
+        await idbPut('snapshots', s);
+        imported++;
+      }
+
+      if (norm.settings){
+        const st = norm.settings.state ? norm.settings : { key:'current', state: norm.settings.state || norm.settings, savedAt: norm.settings.savedAt || new Date().toISOString() };
+        await idbPut('settings', st);
+      }
+
+      await refreshSnapshots();
+      toast(`Importação concluída: ${imported} snapshot(s).`);
+
+    } catch (e){
+      console.error(e);
+      toast('Falha ao importar JSON.');
+      alert('Erro ao importar JSON:\n' + (e?.message || e));
+    }
+  }
+
+  async function boot(){
+    db = await openDB();
+    $('snapDate').value = todayISO();
+
+    buildAssets();
+    const recalcSoon = debounce(()=>computeAndUpdate(), 120);
+
+    /* ---- Campos numéricos com máscara (R$ e %) ---- */
+    document.addEventListener('focusin', (e)=>{
+      const t = e.target;
+      if (t.matches && t.matches('input.js-num')) setTimeout(()=>t.select(), 0);
+    });
+    document.addEventListener('focusout', (e)=>{
+      const t = e.target;
+      if (t.matches && t.matches('input.js-num')){
+        formatInput(t, parseBR(t.value));
+        computeAndUpdate();
+      }
+    });
+    document.addEventListener('input', (e)=>{
+      const t = e.target;
+      if (!t.matches) return;
+      if (t.matches('input.js-num')){
+        const clean = t.value.replace(/[^\d.,kmil]/gi,'');
+        if (clean !== t.value) t.value = clean;
+        recalcSoon();
+      } else if (t.id==='banda' || t.id==='txAdmin'){
+        recalcSoon();
+      }
+    });
+    document.addEventListener('keydown', (e)=>{
+      const t = e.target;
+      if (!t.matches || !t.matches('input.js-num')) return;
+      if (e.key === 'Enter'){
+        e.preventDefault();
+        const all = Array.from(document.querySelectorAll('input.js-num'));
+        const next = all[all.indexOf(t)+1];
+        if (next) next.focus(); else t.blur();
+      } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown'){
+        e.preventDefault();
+        const step = Number(t.dataset.step || 1) * (e.shiftKey ? Number(t.dataset.mult || 10) : 1);
+        formatInput(t, parseBR(t.value) + (e.key==='ArrowUp' ? step : -step));
+        t.select();
+        computeAndUpdate();
+      }
+    });
+
+    /* ---- Stepper (−/+) e atalhos de banda ---- */
+    document.addEventListener('click', (e)=>{
+      const st = e.target.closest && e.target.closest('[data-stepper]');
+      if (st){
+        const inp = $(st.dataset.target);
+        if (Number(st.dataset.stepper) > 0) inp.stepUp(); else inp.stepDown();
+        computeAndUpdate();
+        return;
+      }
+      const ps = e.target.closest && e.target.closest('[data-preset]');
+      if (ps){
+        $(ps.dataset.target).value = ps.dataset.preset;
+        computeAndUpdate();
+      }
+    });
+
+    /* ---- Seletor de operação (Auto / Compra / Venda / Atualização) ---- */
+    $('assetList').addEventListener('click', (e)=>{
+      const b = e.target.closest('button[data-flag]');
+      if (!b) return;
+      const idx = Number(b.closest('.asset').dataset.idx);
+      state.assets[idx].flag = b.dataset.flag;
+      computeAndUpdate();
+    });
+
+    /* ---- Botões ---- */
+    $('saveSnapshot').addEventListener('click', saveSnapshot);
+    $('salvarConfig').addEventListener('click', saveSettings);
+    $('carregarConfig').addEventListener('click', loadSettings);
+    $('exportAll').addEventListener('click', exportAll);
+    $('clearAll').addEventListener('click', clearAll);
+    $('importBtn').addEventListener('click', importJSON);
+
+    /* ---- Importar: arrastar e soltar ---- */
+    const fileInput = $('jsonFile'), drop = $('drop');
+    const onFile = ()=>{
+      const f = fileInput.files && fileInput.files[0];
+      $('fileName').textContent = f ? f.name : '';
+      $('importBtn').disabled = !f;
+    };
+    fileInput.addEventListener('change', onFile);
+    ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev, (e)=>{ e.preventDefault(); drop.classList.add('over'); }));
+    ['dragleave','drop'].forEach(ev=>drop.addEventListener(ev, (e)=>{ e.preventDefault(); drop.classList.remove('over'); }));
+    drop.addEventListener('drop', (e)=>{
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length){
+        fileInput.files = e.dataTransfer.files;
+        onFile();
+      }
+    });
+
+    computeAndUpdate();
+    await refreshSnapshots();
+
+    window.addEventListener('resize', async ()=>{
+      const snaps = await idbGetAll('snapshots');
+      drawChart(normalizeSeries(snaps));
+    });
+
+    toast('Pronto!');
+
+    // Zerar a taxa
+    $('btnZerarTx').addEventListener('click', () => {
+      $('txAdmin').value = "0.000";
+      computeAndUpdate();
+      toast('Taxa zerada.');
+    });
+
+    // Restaurar a taxa padrão (defaultState)
+    $('btnResetTx').addEventListener('click', () => {
+      $('txAdmin').value = defaultState.txAdminPP.toFixed(3);
+      computeAndUpdate();
+      toast('Taxa restaurada para o padrão.');
+    });
+  }
+
+  boot();
+
+</script>
+</body>
+</html>
